@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>複合圖形面積兩大招：小＋小 vs 大－小｜互動式動畫教室</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-light: #dbeafe;
+      --accent: #ea580c;
+      --accent-light: #ffedd5;
+      --green: #059669;
+      --green-light: #d1fae5;
+      --rose: #e11d48;
+      --rose-light: #ffe4e6;
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -6px rgba(15, 23, 42, 0.04);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 20px 16px 48px;
+    }
+
+    .container { max-width: 1060px; margin: 0 auto; }
+
+    header { text-align: center; margin-bottom: 22px; }
+    header h1 { font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 800; color: #0f172a; }
+    header p { color: var(--muted); margin-top: 6px; font-size: 0.98rem; }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 22px;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 20px;
+      border: 2px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 999px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab-btn:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.25);
+    }
+
+    .panel {
+      display: none;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .panel.active { display: grid; grid-template-columns: 1.35fr 1fr; }
+
+    .panel-full {
+      display: none;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      padding: 28px;
+    }
+    .panel-full.active { display: block; }
+
+    @media (max-width: 860px) {
+      .panel.active { grid-template-columns: 1fr; }
+    }
+
+    .canvas-area {
+      padding: 20px;
+      background: #fafcff;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+    @media (max-width: 860px) {
+      .canvas-area { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+
+    svg.stage {
+      width: 100%;
+      max-width: 640px;
+      height: auto;
+      background: #ffffff;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .status-banner {
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #fefce8;
+      border: 1px solid #fde047;
+      color: #854d0e;
+      font-size: 0.9rem;
+      font-weight: 700;
+      width: 100%;
+      text-align: center;
+      margin-top: 12px;
+    }
+
+    .anim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .btn {
+      padding: 9px 15px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: #f1f5f9; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-accent:hover { background: #c2410c; }
+
+    .info-area {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      width: fit-content;
+    }
+    .badge-blue { background: var(--primary-light); color: var(--primary); }
+    .badge-amber { background: var(--accent-light); color: #c2410c; }
+
+    .info-area h2 { font-size: 1.35rem; font-weight: 800; color: #0f172a; }
+
+    .step-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 0.94rem;
+    }
+    .step-box ol { padding-left: 20px; margin-top: 6px; }
+    .step-box li + li { margin-top: 4px; }
+
+    .formula-card {
+      background: linear-gradient(135deg, #eff6ff, #f5f3ff);
+      border: 2px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 14px 16px;
+      text-align: center;
+    }
+    .formula-main { font-size: 1.1rem; font-weight: 800; color: #1e3a8a; }
+    .formula-live { margin-top: 6px; font-size: 0.95rem; font-weight: 700; color: #334155; }
+
+    .tip-box {
+      background: #fffbeb;
+      border-left: 4px solid #f59e0b;
+      padding: 10px 14px;
+      border-radius: 0 10px 10px 0;
+      font-size: 0.9rem;
+      color: #78350f;
+      font-weight: 600;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+      margin: 18px 0 26px;
+    }
+    .summary-card {
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .summary-card h3 { font-size: 1.2rem; margin-bottom: 8px; }
+    .summary-card .tag {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .quiz-box { border-top: 2px dashed var(--border); padding-top: 22px; }
+    .quiz-q {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 14px;
+    }
+    .quiz-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .quiz-opt {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .quiz-opt.correct { background: var(--green-light); border-color: var(--green); color: #065f46; }
+    .quiz-opt.wrong { background: var(--rose-light); border-color: var(--rose); color: #9f1239; }
+    .quiz-feedback { margin-top: 8px; font-size: 0.9rem; font-weight: 700; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>複合圖形面積兩大招：小＋小 vs 大－小</h1>
+    <p>只要記住兩招：<strong>「小＋小（分割法）」</strong>和<strong>「大－小（填補法）」</strong>，所有複合圖形都能輕鬆解決！</p>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="split">① 小 ＋ 小（分割法）</button>
+    <button class="tab-btn" data-tab="fill">② 大 － 小（填補法）</button>
+    <button class="tab-btn" data-tab="summary">③ 學生一頁重點整理＆測驗</button>
+  </nav>
+
+  <!-- 1. 小 + 小 (分割法) -->
+  <section id="panel-split" class="panel active">
+    <div class="canvas-area">
+      <svg id="svg-split" class="stage" viewBox="0 0 640 360"></svg>
+      <div id="status-split" class="status-banner">把複合圖形切開成兩塊「小」的基本圖形，算完再相加！</div>
+      <div class="anim-controls">
+        <button class="btn btn-primary" onclick="playSplitAnim()">▶ 播放 小＋小 動畫</button>
+        <button class="btn" onclick="setSplitStep(0)">↺ 原圖</button>
+        <button class="btn" onclick="setSplitStep(1)">1. 畫輔助線</button>
+        <button class="btn" onclick="setSplitStep(2)">2. 切開相加</button>
+        <button class="btn btn-accent" id="btn-split-dir" onclick="toggleSplitDir()">切換：直切法</button>
+      </div>
+    </div>
+    <div class="info-area">
+      <span class="badge badge-blue">第 1 招｜小 ＋ 小（分割法）</span>
+      <h2>切成幾塊小圖形，全部加起來</h2>
+      <div class="step-box">
+        <strong>什麼時候用「小＋小」？</strong>
+        <ol>
+          <li>圖形明顯像兩塊拼起來（例如：L 形、階梯形、房子形）。</li>
+          <li>沿著轉角畫一條<strong>輔助線</strong>，切成兩個好算的長方形或三角形。</li>
+          <li>分別算出兩塊小面積，最後<strong>加起來</strong>！</li>
+        </ol>
+      </div>
+      <div class="formula-card">
+        <div class="formula-main">總面積 ＝ 小圖形 A ＋ 小圖形 B</div>
+        <div class="formula-live" id="split-formula-live">橫切：(4 × 3) ＋ (8 × 3) ＝ 12 ＋ 24 ＝ 36</div>
+      </div>
+      <div class="tip-box">
+        💡 小技巧：橫切、直切答案都一樣！挑「邊長已經給好、不用再算」的那一刀切最快！
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 大 - 小 (填補法) -->
+  <section id="panel-fill" class="panel">
+    <div class="canvas-area">
+      <svg id="svg-fill" class="stage" viewBox="0 0 640 360"></svg>
+      <div id="status-fill" class="status-banner">先補成一個「大」長方形，再減掉多補／挖空的「小」空白！</div>
+      <div class="anim-controls">
+        <button class="btn btn-primary" onclick="playFillAnim()">▶ 播放 大－小 動畫</button>
+        <button class="btn" onclick="setFillStep(0)">↺ 原圖</button>
+        <button class="btn" onclick="setFillStep(1)">1. 補成大圖形</button>
+        <button class="btn" onclick="setFillStep(2)">2. 扣掉小空白</button>
+        <button class="btn btn-accent" id="btn-fill-mode" onclick="toggleFillMode()">切換：中間挖空題</button>
+      </div>
+    </div>
+    <div class="info-area">
+      <span class="badge badge-amber">第 2 招｜大 － 小（填補法）</span>
+      <h2>先算完整大圖形，再減掉小空白</h2>
+      <div class="step-box">
+        <strong>什麼時候用「大－小」？</strong>
+        <ol>
+          <li>圖形像「缺了一角」或「中間被挖空（回字形）」。</li>
+          <li>先把缺掉或挖空的地方<strong>補起來</strong>，變成完整的大長方形。</li>
+          <li>用<strong>大長方形面積 － 小空白面積</strong>，就是原本的面積！</li>
+        </ol>
+      </div>
+      <div class="formula-card">
+        <div class="formula-main">總面積 ＝ 完整大圖形 － 小空白</div>
+        <div class="formula-live" id="fill-formula-live">(8 × 6) － (4 × 3) ＝ 48 － 12 ＝ 36</div>
+      </div>
+      <div class="tip-box" id="fill-tip">
+        💡 小發現：跟「小＋小」算同一題，答案都是 <strong>36</strong>！但遇到中間挖空的題目時，用「大－小」只要兩步驟，比分割快超多！
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 學生一頁重點整理 & 測驗 -->
+  <section id="panel-summary" class="panel-full">
+    <h2>給學生的重點整理：複合圖形面積「兩大招」</h2>
+    <p style="color: var(--muted); margin-top: 4px;">拿到題目先想 3 秒鐘：這題用「小＋小」切開比較快，還是「大－小」補起來減比較快？</p>
+
+    <div class="summary-grid">
+      <div class="summary-card" style="border-color: #93c5fd; background: #eff6ff;">
+        <span class="tag" style="background: #2563eb; color: #fff;">第 1 招｜分割法</span>
+        <h3>✂️ 小 ＋ 小</h3>
+        <p><strong>長相特徵：</strong>凸出來、像兩塊接在一起（L 形、階梯形、房子形）</p>
+        <p style="margin-top: 6px;"><strong>做法：</strong>畫線切成幾塊小圖形 → 各自算面積 → <strong>全部加起來</strong></p>
+        <p style="margin-top: 10px; font-weight: 800; color: #1e40af;">口訣：切開變小塊，小＋小！</p>
+      </div>
+
+      <div class="summary-card" style="border-color: #fdba74; background: #fff7ed;">
+        <span class="tag" style="background: #ea580c; color: #fff;">第 2 招｜填補法</span>
+        <h3>🧩 大 － 小</h3>
+        <p><strong>長相特徵：</strong>缺一角、凹進去、或中間被挖空（相框／回字形）</p>
+        <p style="margin-top: 6px;"><strong>做法：</strong>補成完整大圖形 → 算出大面積 → <strong>減掉小空白</strong></p>
+        <p style="margin-top: 10px; font-weight: 800; color: #9a3412;">口訣：缺角或挖空，大－小！</p>
+      </div>
+    </div>
+
+    <div class="quiz-box">
+      <h2>隨堂快問快答：這題用「小＋小」還是「大－小」最快？</h2>
+
+      <div class="quiz-q" data-answer="1">
+        <div><strong>Q1. 一張長 10 公分、寬 8 公分的長方形色紙，中間被剪掉一個邊長 3 公分的小正方形洞，用哪一招最快？</strong></div>
+        <div class="quiz-options">
+          <button class="quiz-opt" onclick="checkQuiz(this, 0)">小＋小（切成四塊長方形相加）</button>
+          <button class="quiz-opt" onclick="checkQuiz(this, 1)">大－小（10×8 － 3×3 ＝ 71）</button>
+        </div>
+        <div class="quiz-feedback"></div>
+      </div>
+
+      <div class="quiz-q" data-answer="0">
+        <div><strong>Q2. 一個由「三角形屋頂」和「正方形牆壁」拼起來的房子圖形，用哪一招最適合？</strong></div>
+        <div class="quiz-options">
+          <button class="quiz-opt" onclick="checkQuiz(this, 0)">小＋小（三角形面積 ＋ 正方形面積）</button>
+          <button class="quiz-opt" onclick="checkQuiz(this, 1)">大－小</button>
+        </div>
+        <div class="quiz-feedback"></div>
+      </div>
+
+      <div class="quiz-q" data-answer="1">
+        <div><strong>Q3. 一個 12×8 的大長方形右上角缺了一塊 4×3 的小長方形，用「大－小」怎麼列式？</strong></div>
+        <div class="quiz-options">
+          <button class="quiz-opt" onclick="checkQuiz(this, 0)">(12 × 8) ＋ (4 × 3)</button>
+          <button class="quiz-opt" onclick="checkQuiz(this, 1)">(12 × 8) － (4 × 3)</button>
+        </div>
+        <div class="quiz-feedback"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const U = 36;
+
+  function el(tag, attrs = {}, text = null) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    if (text !== null) node.textContent = text;
+    return node;
+  }
+
+  function clearSvg(svg) {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+  }
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const target = btn.dataset.tab;
+      document.querySelectorAll(".panel, .panel-full").forEach(p => p.classList.remove("active"));
+      document.getElementById("panel-" + target).classList.add("active");
+    });
+  });
+
+  // ==========================================
+  // 1. 小 + 小 (分割法)
+  // ==========================================
+  let splitDir = "horiz";
+  let splitAnimId = null;
+
+  function toggleSplitDir() {
+    splitDir = splitDir === "horiz" ? "vert" : "horiz";
+    document.getElementById("btn-split-dir").textContent = splitDir === "horiz" ? "切換：直切法" : "切換：橫切法";
+    document.getElementById("split-formula-live").textContent = splitDir === "horiz"
+      ? "橫切：(4 × 3) ＋ (8 × 3) ＝ 12 ＋ 24 ＝ 36"
+      : "直切：(4 × 6) ＋ (4 × 3) ＝ 24 ＋ 12 ＝ 36";
+    setSplitStep(2);
+  }
+
+  function drawSplit(showLine, gapRatio) {
+    const svg = document.getElementById("svg-split");
+    clearSvg(svg);
+    const x0 = 175, y0 = 75;
+    const gap = gapRatio * 22;
+
+    if (splitDir === "horiz") {
+      if (!showLine) {
+        svg.appendChild(el("polygon", {
+          points: `${x0},${y0} ${x0 + 4*U},${y0} ${x0 + 4*U},${y0 + 3*U} ${x0 + 8*U},${y0 + 3*U} ${x0 + 8*U},${y0 + 6*U} ${x0},${y0 + 6*U}`,
+          fill: "#bfdbfe", stroke: "#1e40af", "stroke-width": 3
+        }));
+      } else {
+        svg.appendChild(el("rect", {
+          x: x0, y: y0 - gap, width: 4 * U, height: 3 * U,
+          fill: "#93c5fd", stroke: "#1d4ed8", "stroke-width": 3
+        }));
+        svg.appendChild(el("rect", {
+          x: x0, y: y0 + 3 * U, width: 8 * U, height: 3 * U,
+          fill: "#fed7aa", stroke: "#c2410c", "stroke-width": 3
+        }));
+        svg.appendChild(el("line", {
+          x1: x0 - 12, y1: y0 + 3 * U - gap / 2,
+          x2: x0 + 4 * U + 12, y2: y0 + 3 * U - gap / 2,
+          stroke: "#dc2626", "stroke-width": 3, "stroke-dasharray": "7,5"
+        }));
+        if (gapRatio > 0.5) {
+          svg.appendChild(el("text", { x: x0 + 2 * U, y: y0 - gap + 1.5 * U + 6, "text-anchor": "middle", "font-size": 17, "font-weight": 800, fill: "#1e3a8a" }, "小A：4×3 = 12"));
+          svg.appendChild(el("text", { x: x0 + 4 * U, y: y0 + 4.5 * U + 6, "text-anchor": "middle", "font-size": 17, "font-weight": 800, fill: "#9a3412" }, "小B：8×3 = 24"));
+        }
+      }
+      svg.appendChild(el("text", { x: x0 + 2 * U, y: y0 - gap - 10, "text-anchor": "middle", "font-size": 15, "font-weight": 800, fill: "#1e293b" }, "4"));
+      svg.appendChild(el("text", { x: x0 - 16, y: y0 - gap + 1.5 * U + 5, "text-anchor": "end", "font-size": 15, "font-weight": 800, fill: "#1e293b" }, "3"));
+      svg.appendChild(el("text", { x: x0 + 8 * U + 16, y: y0 + 4.5 * U + 5, "text-anchor": "start", "font-size": 15, "font-weight": 800, fill: "#1e293b" }, "3"));
+      svg.appendChild(el("text", { x: x0 + 4 * U, y: y0 + 6 * U + 24, "text-anchor": "middle", "font-size": 15, "font-weight": 800, fill: "#1e293b" }, "8"));
+    } else {
+      if (!showLine) {
+        svg.appendChild(el("polygon", {
+          points: `${x0},${y0} ${x0 + 4*U},${y0} ${x0 + 4*U},${y0 + 3*U} ${x0 + 8*U},${y0 + 3*U} ${x0 + 8*U},${y0 + 6*U} ${x0},${y0 + 6*U}`,
+          fill: "#bfdbfe", stroke: "#1e40af", "stroke-width": 3
+        }));
+      } else {
+        svg.appendChild(el("rect", {
+          x: x0, y: y0, width: 4 * U, height: 6 * U,
+          fill: "#93c5fd", stroke: "#1d4ed8", "stroke-width": 3
+        }));
+        svg.appendChild(el("rect", {
+          x: x0 + 4 * U + gap, y: y0 + 3 * U, width: 4 * U, height: 3 * U,
+          fill: "#fed7aa", stroke: "#c2410c", "stroke-width": 3
+        }));
+        svg.appendChild(el("line", {
+          x1: x0 + 4 * U + gap / 2, y1: y0 + 2.5 * U,
+          x2: x0 + 4 * U + gap / 2, y2: y0 + 6 * U + 12,
+          stroke: "#dc2626", "stroke-width": 3, "stroke-dasharray": "7,5"
+        }));
+        if (gapRatio > 0.5) {
+          svg.appendChild(el("text", { x: x0 + 2 * U, y: y0 + 3 * U + 6, "text-anchor": "middle", "font-size": 17, "font-weight": 800, fill: "#1e3a8a" }, "小A：4×6 = 24"));
+          svg.appendChild(el("text", { x: x0 + 6 * U + gap, y: y0 + 4.5 * U + 6, "text-anchor": "middle", "font-size": 17, "font-weight": 800, fill: "#9a3412" }, "小B：4×3 = 12"));
+        }
+      }
+      svg.appendChild(el("text", { x: x0 + 2 * U, y: y0 - 10, "text-anchor": "middle", "font-size": 15, "font-weight": 800, fill: "#1e293b" }, "4"));
+      svg.appendChild(el("text", { x: x0 - 16, y: y0 + 3 * U + 5, "text-anchor": "end", "font-size": 15, "font-weight": 800, fill: "#1e293b" }, "6"));
+      svg.appendChild(el("text", { x: x0 + 8 * U + gap + 16, y: y0 + 4.5 * U + 5, "text-anchor": "start", "font-size": 15, "font-weight": 800, fill: "#1e293b" }, "3"));
+      svg.appendChild(el("text", { x: x0 + 6 * U + gap, y: y0 + 3 * U - 10, "text-anchor": "middle", "font-size": 15, "font-weight": 800, fill: "#1e293b" }, "4"));
+    }
+  }
+
+  function setSplitStep(step) {
+    cancelAnimationFrame(splitAnimId);
+    if (step === 0) {
+      drawSplit(false, 0);
+      document.getElementById("status-split").textContent = "原始 L 形圖形：先看清楚邊長。";
+    } else if (step === 1) {
+      drawSplit(true, 0);
+      document.getElementById("status-split").textContent = "步驟 1：沿著紅色虛線畫出一條輔助線。";
+    } else {
+      drawSplit(true, 1);
+      document.getElementById("status-split").textContent = "步驟 2：分成小A ＋ 小B 兩個長方形，算完相加！";
+    }
+  }
+
+  function playSplitAnim() {
+    cancelAnimationFrame(splitAnimId);
+    drawSplit(true, 0);
+    document.getElementById("status-split").textContent = "畫出輔助線，正在分割成兩塊小圖形...";
+    let start = null;
+    function tick(ts) {
+      if (!start) start = ts;
+      const t = Math.min(1, (ts - start) / 900);
+      const ease = 1 - Math.pow(1 - t, 3);
+      drawSplit(true, ease);
+      if (t < 1) splitAnimId = requestAnimationFrame(tick);
+      else document.getElementById("status-split").textContent = "完成！小A ＋ 小B ＝ 12 ＋ 24 ＝ 36。";
+    }
+    setTimeout(() => { splitAnimId = requestAnimationFrame(tick); }, 350);
+  }
+
+  // ==========================================
+  // 2. 大 - 小 (填補法：缺角 L 形 vs 中間挖空)
+  // ==========================================
+  let fillMode = "corner"; // "corner" or "hole"
+  let fillAnimId = null;
+
+  function toggleFillMode() {
+    fillMode = fillMode === "corner" ? "hole" : "corner";
+    document.getElementById("btn-fill-mode").textContent = fillMode === "corner" ? "切換：中間挖空題" : "切換：缺角 L 形";
+    document.getElementById("fill-formula-live").textContent = fillMode === "corner"
+      ? "(8 × 6) － (4 × 3) ＝ 48 － 12 ＝ 36"
+      : "(8 × 6) － (4 × 2) ＝ 48 － 8 ＝ 40";
+    setFillStep(0);
+  }
+
+  function drawFill(showBox, fillProgress) {
+    const svg = document.getElementById("svg-fill");
+    clearSvg(svg);
+    const x0 = 175, y0 = 75;
+
+    if (fillMode === "corner") {
+      svg.appendChild(el("polygon", {
+        points: `${x0},${y0} ${x0 + 4*U},${y0} ${x0 + 4*U},${y0 + 3*U} ${x0 + 8*U},${y0 + 3*U} ${x0 + 8*U},${y0 + 6*U} ${x0},${y0 + 6*U}`,
+        fill: "#fed7aa", stroke: "#c2410c", "stroke-width": 3
+      }));
+      if (showBox) {
+        const dx = (1 - fillProgress) * 65;
+        const dy = (1 - fillProgress) * -45;
+        svg.appendChild(el("rect", {
+          x: x0 + 4 * U + dx, y: y0 + dy, width: 4 * U, height: 3 * U,
+          fill: "#fef08a", "fill-opacity": 0.78,
+          stroke: "#dc2626", "stroke-width": 2.5, "stroke-dasharray": "6,4"
+        }));
+        if (fillProgress > 0.85) {
+          svg.appendChild(el("text", { x: x0 + 6 * U, y: y0 + 1.5 * U + 6, "text-anchor": "middle", "font-size": 16, "font-weight": 800, fill: "#b91c1c" }, "小：4×3 = 12"));
+        }
+        svg.appendChild(el("rect", {
+          x: x0, y: y0, width: 8 * U, height: 6 * U,
+          fill: "none", stroke: "#dc2626", "stroke-width": 2, "stroke-dasharray": "6,4"
+        }));
+      }
+      svg.appendChild(el("text", { x: x0 - 16, y: y0 + 3 * U + 5, "text-anchor": "end", "font-size": 15, "font-weight": 800, fill: "#1e293b" }, "6"));
+      svg.appendChild(el("text", { x: x0 + 4 * U, y: y0 + 6 * U + 24, "text-anchor": "middle", "font-size": 15, "font-weight": 800, fill: "#1e293b" }, "8"));
+      svg.appendChild(el("text", { x: x0 + 6 * U, y: y0 - 10, "text-anchor": "middle", "font-size": 15, "font-weight": 800, fill: "#b91c1c" }, "缺 4"));
+      svg.appendChild(el("text", { x: x0 + 8 * U + 16, y: y0 + 1.5 * U + 5, "text-anchor": "start", "font-size": 15, "font-weight": 800, fill: "#b91c1c" }, "缺 3"));
+    } else {
+      // 8x6 outer with 4x2 center hole
+      svg.appendChild(el("rect", {
+        x: x0, y: y0, width: 8 * U, height: 6 * U,
+        fill: "#fed7aa", stroke: "#c2410c", "stroke-width": 3
+      }));
+      svg.appendChild(el("rect", {
+        x: x0 + 2 * U, y: y0 + 2 * U, width: 4 * U, height: 2 * U,
+        fill: "#ffffff", stroke: "#c2410c", "stroke-width": 2.5
+      }));
+      if (showBox) {
+        const dy = (1 - fillProgress) * -60;
+        svg.appendChild(el("rect", {
+          x: x0 + 2 * U, y: y0 + 2 * U + dy, width: 4 * U, height: 2 * U,
+          fill: "#fef08a", "fill-opacity": 0.85,
+          stroke: "#dc2626", "stroke-width": 2.5, "stroke-dasharray": "6,4"
+        }));
+        if (fillProgress > 0.85) {
+          svg.appendChild(el("text", { x: x0 + 4 * U, y: y0 + 3 * U + 6, "text-anchor": "middle", "font-size": 15, "font-weight": 800, fill: "#b91c1c" }, "小洞：4×2 = 8"));
+        }
+      }
+      svg.appendChild(el("text", { x: x0 - 16, y: y0 + 3 * U + 5, "text-anchor": "end", "font-size": 15, "font-weight": 800, fill: "#1e293b" }, "6"));
+      svg.appendChild(el("text", { x: x0 + 4 * U, y: y0 + 6 * U + 24, "text-anchor": "middle", "font-size": 15, "font-weight": 800, fill: "#1e293b" }, "8"));
+      svg.appendChild(el("text", { x: x0 + 4 * U, y: y0 + 2 * U - 6, "text-anchor": "middle", "font-size": 14, "font-weight": 800, fill: "#b91c1c" }, "洞寬 4"));
+      svg.appendChild(el("text", { x: x0 + 6 * U + 8, y: y0 + 3 * U + 5, "text-anchor": "start", "font-size": 14, "font-weight": 800, fill: "#b91c1c" }, "洞高 2"));
+    }
+  }
+
+  function setFillStep(step) {
+    cancelAnimationFrame(fillAnimId);
+    if (step === 0) {
+      drawFill(false, 0);
+      document.getElementById("status-fill").textContent = fillMode === "corner"
+        ? "缺角 L 形：右上角缺了一塊 4 × 3。"
+        : "中間挖空圖形：中間少了一塊 4 × 2 的洞。";
+    } else if (step === 1) {
+      drawFill(true, 0);
+      document.getElementById("status-fill").textContent = "步驟 1：拿一塊黃色小圖形準備把空白補齊。";
+    } else {
+      drawFill(true, 1);
+      document.getElementById("status-fill").textContent = fillMode === "corner"
+        ? "步驟 2：大長方形 48 － 小空白 12 ＝ 36！"
+        : "步驟 2：大長方形 48 － 小洞 8 ＝ 40！";
+    }
+  }
+
+  function playFillAnim() {
+    cancelAnimationFrame(fillAnimId);
+    drawFill(true, 0);
+    document.getElementById("status-fill").textContent = "正在補齊空白，變成完整大長方形...";
+    let start = null;
+    function tick(ts) {
+      if (!start) start = ts;
+      const t = Math.min(1, (ts - start) / 1000);
+      const ease = 1 - Math.pow(1 - t, 3);
+      drawFill(true, ease);
+      if (t < 1) fillAnimId = requestAnimationFrame(tick);
+      else document.getElementById("status-fill").textContent = fillMode === "corner"
+        ? "完成！大 48 － 小 12 ＝ 36。"
+        : "完成！大 48 － 小 8 ＝ 40。";
+    }
+    setTimeout(() => { fillAnimId = requestAnimationFrame(tick); }, 350);
+  }
+
+  // ==========================================
+  // 3. QUIZ
+  // ==========================================
+  function checkQuiz(btn, choiceIdx) {
+    const qBox = btn.closest(".quiz-q");
+    const ans = +qBox.dataset.answer;
+    const opts = qBox.querySelectorAll(".quiz-opt");
+    const fb = qBox.querySelector(".quiz-feedback");
+
+    opts.forEach(o => o.classList.remove("correct", "wrong"));
+    if (choiceIdx === ans) {
+      btn.classList.add("correct");
+      fb.textContent = "✅ 答對了！判斷得非常準確！";
+      fb.style.color = "#047857";
+    } else {
+      btn.classList.add("wrong");
+      fb.textContent = "❌ 再想一下！可以切回前面兩頁看看動畫喔。";
+      fb.style.color = "#be123c";
+    }
+  }
+
+  drawSplit(false, 0);
+  drawFill(false, 0);
+</script>
+</body>
+</html>
